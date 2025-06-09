@@ -1,0 +1,3 @@
+"use client";
+
+// ...rest of src/pages/payment/success.tsx code here...

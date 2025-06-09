@@ -1,0 +1,78 @@
+@config "../../tailwind.config.js";
+@import "tailwindcss";
+/* CSS Custom Properties (CSS Variables) - Optional but useful for dynamic theming */
+:root {
+  /* Light Purple Scale */
+  --light-purple-50: #faf7ff;
+  --light-purple-100: #f3ecff;
+  --light-purple-200: #e9dcff;
+  --light-purple-300: #d8c0ff;
+  --light-purple-400: #c197ff;
+  --light-purple-500: #a855f7;
+  --light-purple-600: #9333ea;
+  --light-purple-700: #7c3aed;
+  --light-purple-800: #6b21a8;
+  --light-purple-900: #581c87;
+
+  /* Sunset Yellow Scale */
+  --sunset-yellow-50: #fffbeb;
+  --sunset-yellow-100: #fef3c7;
+  --sunset-yellow-200: #fde68a;
+  --sunset-yellow-300: #fcd34d;
+  --sunset-yellow-400: #fbbf24;
+  --sunset-yellow-500: #f59e0b;
+  --sunset-yellow-600: #d97706;
+  --sunset-yellow-700: #b45309;
+  --sunset-yellow-800: #92400e;
+  --sunset-yellow-900: #78350f;
+
+  /* Gradients */
+  --gradient-sunset: linear-gradient(135deg, #fef3c7 0%, #e9dcff 100%);
+  --gradient-purple: linear-gradient(135deg, #e9dcff 0%, #d8c0ff 100%);
+}
+
+/* Base Typography - Using your custom fonts */
+@layer base {
+  html {
+    font-family: "Inter", sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Playfair Display", serif;
+  }
+
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Focus styles for accessibility */
+  *:focus-visible {
+    outline: 2px solid #a855f7;
+    outline-offset: 2px;
+  }
+}
+
+/* Custom Component Classes */
+@layer components {
+  .btn-primary {
+    @apply px-8 py-3 bg-gradient-to-r from-purple-500 to-amber-500 text-white font-medium rounded-lg hover:from-purple-600 hover:to-amber-600 transition-all duration-300 transform hover:scale-105 shadow-lg;
+  }
+
+  .btn-secondary {
+    @apply px-6 py-2 bg-white text-purple-600 font-medium rounded-lg border-2 border-purple-600 hover:bg-purple-600 hover:text-white transition-all duration-300;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-purple-600 to-amber-600 bg-clip-text text-transparent;
+  }
+
+  .card {
+    @apply bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 p-6 border border-gray-100;
+  }
+}

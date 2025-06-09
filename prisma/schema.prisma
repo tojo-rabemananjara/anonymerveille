@@ -1,0 +1,372 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// NextAuth required models
+model Account {
+  id                String  @id @default(uuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// Enhanced User model
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  name          String?
+  image         String?
+  emailVerified DateTime?
+  firstName     String?
+  lastName      String?
+  phone         String?
+  dateOfBirth   DateTime?
+  preferences   Json?     // Store user preferences like size, style preferences
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  // Relations
+  accounts         Account[]
+  sessions         Session[]
+  orders           Order[]
+  cartItems        CartItem[]
+  addresses        Address[]
+  reviews          Review[]
+  wishlistItems    WishlistItem[]
+  newsletterSubs   NewsletterSubscription[]
+  supportTickets   SupportTicket[]
+  productViews     ProductView[]
+}
+
+// Newsletter Subscriptions
+model NewsletterSubscription {
+  id          String   @id @default(uuid())
+  email       String   @unique
+  userId      String?  // Optional - can be guest subscription
+  isActive    Boolean  @default(true)
+  preferences Json?    // Email preferences (new arrivals, sales, etc.)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// Wishlist
+model WishlistItem {
+  id        String   @id @default(uuid())
+  userId    String
+  sanityId  String   // Reference to Sanity product
+  variantId String?  // For specific variants
+  createdAt DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, sanityId, variantId])
+}
+
+// Shopping Cart
+model CartItem {
+  id          String   @id @default(uuid())
+  userId      String
+  sanityId    String   // Reference to Sanity product
+  variantId   String?  // For product variants
+  size        String?  // Size selection
+  color       String?  // Color selection
+  quantity    Int
+  priceAtAdd  Int      // Price when added to cart (in cents)
+  productData Json?    // Cache product data for faster loading
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, sanityId, variantId, size, color])
+}
+
+// User Addresses
+model Address {
+  id          String      @id @default(uuid())
+  userId      String
+  type        AddressType @default(SHIPPING)
+  firstName   String
+  lastName    String
+  company     String?
+  address1    String
+  address2    String?
+  city        String
+  state       String
+  zipCode     String
+  country     String      @default("US")
+  phone       String?
+  isDefault   Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Orders & Transactions
+model Order {
+  id              String        @id @default(uuid())
+  orderNumber     String        @unique // Human-readable order number
+  userId          String?
+  email           String        // For guest checkout
+  status          OrderStatus   @default(PENDING)
+  
+  // Pricing
+  subtotal        Int           // In cents
+  tax             Int           // In cents
+  shipping        Int           // In cents
+  discount        Int           @default(0) // In cents
+  total           Int           // In cents
+  currency        String        @default("USD")
+  
+  // Payment
+  stripePaymentId String?
+  paymentStatus   PaymentStatus @default(PENDING)
+  paymentMethod   String?       // Card, PayPal, etc.
+  
+  // Shipping
+  shippingAddress Json
+  billingAddress  Json?
+  trackingNumber  String?
+  shippingMethod  String?
+  estimatedDelivery DateTime?
+  
+  // Discount codes used
+  discountCodes   Json?         // Array of discount codes applied
+  
+  // Customer notes
+  notes           String?
+  
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  
+  user  User?       @relation(fields: [userId], references: [id])
+  items OrderItem[]
+}
+
+model OrderItem {
+  id            String @id @default(uuid())
+  orderId       String
+  sanityId      String  // Reference to Sanity product
+  variantId     String? // For product variants
+  size          String? // Size at time of order
+  color         String? // Color at time of order
+  quantity      Int
+  priceAtOrder  Int     // Price at time of order (in cents)
+  productData   Json    // Snapshot of product data at time of order
+  
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+// Inventory Management
+model Inventory {
+  id        String @id @default(uuid())
+  sanityId  String // Reference to Sanity product
+  variantId String? // For variants
+  size      String? // Size variant
+  color     String? // Color variant
+  sku       String? // Stock keeping unit
+  stock     Int    @default(0)
+  reserved  Int    @default(0) // Items in carts
+  lowStock  Int    @default(10) // Alert threshold
+  isActive  Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([sanityId, variantId, size, color])
+}
+
+// User Reviews
+model Review {
+  id        String @id @default(uuid())
+  userId    String
+  sanityId  String // Reference to Sanity product
+  orderId   String? // Link to order for verification
+  rating    Int    // 1-5 stars
+  title     String?
+  comment   String?
+  verified  Boolean @default(false) // Verified purchase
+  helpful   Int     @default(0) // Helpful votes
+  images    Json?   // Array of review images
+  size      String? // Size purchased
+  color     String? // Color purchased
+  fit       ReviewFit? // How does it fit
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, sanityId, orderId])
+}
+
+// Discount Codes
+model DiscountCode {
+  id          String       @id @default(uuid())
+  code        String       @unique
+  name        String?      // Display name
+  description String?      // Description for customers
+  type        DiscountType
+  value       Int          // Percentage or fixed amount in cents
+  minAmount   Int?         // Minimum order amount
+  maxUses     Int?         // Maximum number of uses
+  usedCount   Int          @default(0)
+  validFrom   DateTime
+  validUntil  DateTime
+  isActive    Boolean      @default(true)
+  categories  Json?        // Applicable categories
+  products    Json?        // Applicable products
+  firstTimeOnly Boolean    @default(false) // First-time customers only
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+// Product Categories (for filtering and organization)
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  image       String?
+  parentId    String?  // For subcategories
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryHierarchy")
+}
+
+// Size Guide
+model SizeGuide {
+  id          String   @id @default(uuid())
+  category    String   // e.g., "tops", "bottoms", "dresses"
+  sizeName    String   // e.g., "XS", "S", "M", "L", "XL"
+  measurements Json    // Detailed measurements
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([category, sizeName])
+}
+
+// Customer Support Tickets
+model SupportTicket {
+  id          String        @id @default(uuid())
+  userId      String?
+  email       String
+  name        String
+  subject     String
+  message     String
+  status      TicketStatus  @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+  orderId     String?       // Related order if applicable
+  response    String?       // Admin response
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// Analytics and Tracking
+model ProductView {
+  id        String   @id @default(uuid())
+  sanityId  String   // Product viewed
+  userId    String?  // User who viewed (if logged in)
+  sessionId String?  // Session identifier for guests
+  source    String?  // Where they came from
+  createdAt DateTime @default(now())
+  
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// Enums
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+  RETURNED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+  FREE_SHIPPING
+  BUY_X_GET_Y
+}
+
+enum AddressType {
+  SHIPPING
+  BILLING
+  BOTH
+}
+
+enum ReviewFit {
+  RUNS_SMALL
+  TRUE_TO_SIZE
+  RUNS_LARGE
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+} 

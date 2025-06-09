@@ -1,0 +1,3 @@
+"use client";
+
+// ...rest of src/pages/auth/signin.tsx code here...
