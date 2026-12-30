@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@import "@fontsource-variable/ysabeau";
+
+@theme {
+  --font-sans: "Ysabeau Variable", "Gill Sans", "Optima", sans-serif;
+
+  --color-ink: #10163a;
+  --color-cobalt: #2246e6;
+  --color-cobalt-deep: #1734b4;
+  --color-peri: #b2c0f5;
+  --color-peri-light: #e6ebfd;
+  --color-vermilion: #d3331f;
+  --color-muted: #535b80;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    font-size: 112.5%;
+  }
+  body {
+    background: white;
+    color: var(--color-ink);
+    line-height: 1.5;
+    font-variant-numeric: lining-nums;
+  }
+  h1,
+  h2 {
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+
+@utility gutter {
+  padding-inline: clamp(1rem, 4vw, 3.5rem);
+}
+
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.6rem 1.75rem;
+  border-radius: 999px;
+  font-weight: 550;
+  transition: background-color 0.15s, color 0.15s;
+}
